@@ -2,38 +2,36 @@ package com.farmChainX.controller;
 
 import java.io.File;
 import java.io.IOException;
+import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.farmChainX.model.Product;
-import com.farmChainX.model.User;
+
 import com.farmChainX.repo.UserRepository;
+import com.farmChainX.model.User;
 import com.farmChainX.service.ProductService;
-import com.farmChainX.service.QRService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.farmChainX.model.Product;
 
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private static final Logger logger = LoggerFactory.getLogger(ProductController.class);
-
-
     private final ProductService productService;
     private final UserRepository userRepository;
-    private final QRService qrService;
 
-    public ProductController(ProductService productService, UserRepository userRepository,QRService qrService) {
+    public ProductController(ProductService productService, UserRepository userRepository) {
         this.productService = productService;
         this.userRepository = userRepository;
-        this.qrService = qrService;
     }
 
+    // 🧑‍🌾 Only Farmers can upload products
+    @PreAuthorize("hasRole('FARMER')")
     @PostMapping("/upload")
     public Product uploadProduct(
             @RequestParam String cropName,
@@ -41,17 +39,17 @@ public class ProductController {
             @RequestParam String pesticides,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate harvestDate,
             @RequestParam String gpsLocation,
-            @RequestParam Long farmerId,
-            @RequestParam("image") MultipartFile imageFile
+            @RequestParam("image") MultipartFile imageFile,
+            Principal principal
     ) throws IOException {
 
-        logger.info("🔥 [Controller] Entered /upload endpoint");
+        System.out.println("🔥 [Controller] Entered /upload endpoint");
 
         if (imageFile.isEmpty()) {
             throw new RuntimeException("Image is required");
         }
 
-        // ✅ Fixed upload directory path issue
+        // 🗂️ Save image to 'uploads' directory
         String uploadDir = System.getProperty("user.dir") + File.separator + "uploads";
         File folder = new File(uploadDir);
         if (!folder.exists()) folder.mkdirs();
@@ -59,9 +57,12 @@ public class ProductController {
         String imagePath = uploadDir + File.separator + System.currentTimeMillis() + "_" + imageFile.getOriginalFilename();
         imageFile.transferTo(new File(imagePath));
 
-        User farmer = userRepository.findById(farmerId)
+        // 🧩 Get currently logged-in user from JWT token
+        String email = principal.getName(); // Extracted from token
+        User farmer = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Farmer not found"));
-        logger.info("🔥 [Controller] Farmer found: {}", farmer.getEmail());
+
+        System.out.println("🔥 [Controller] Farmer found: " + farmer.getEmail());
 
         Product product = new Product();
         product.setCropName(cropName);
@@ -75,33 +76,70 @@ public class ProductController {
         product.setFarmer(farmer);
 
         Product saved = productService.saveProduct(product);
-        logger.info("✅ [Controller] Product saved with ID: {}", saved.getId());
 
+        System.out.println("✅ [Controller] Product saved with ID: " + saved.getId());
         return saved;
     }
 
+    @PreAuthorize("hasAnyRole('FARMER','ADMIN')")
+    @PostMapping("/{id}/qrcode")
+    public String generateProductQrCode(@PathVariable Long id, Principal principal) {
+        String email = principal.getName();
+        User currentUser = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Product product = productService.getProductById(id);
+
+        boolean isFarmer = currentUser.getRoles().stream()
+                .anyMatch(role -> role.getName().equalsIgnoreCase("ROLE_FARMER"));
+
+        boolean isAdmin = currentUser.getRoles().stream()
+                .anyMatch(role -> role.getName().equalsIgnoreCase("ROLE_ADMIN"));
+
+        // 👨‍🌾 FARMER: can only generate QR for their own products
+        if (isFarmer && product.getFarmer().getId() != currentUser.getId()) {
+            throw new RuntimeException("Access Denied: You can only generate QR for your own products");
+        }
+
+        // 🧑‍💼 ADMIN: can generate QR for any product
+        if (isAdmin || isFarmer) {
+            return productService.generateProductQr(id);
+        }
+
+        throw new RuntimeException("Access Denied: Unauthorized role");
+    }
+
+
+
+    // 🌍 Public — anyone can download product QR
+    @GetMapping("/{id}/qrcode/download")
+    public ResponseEntity<byte[]> downloadProductQR(@PathVariable Long id) {
+        byte[] imageBytes = productService.getProductQRImage(id);
+        return ResponseEntity.ok()
+                .header("Content-Type", "image/png")
+                .header("Content-Disposition", "attachment; filename=product_" + id + ".png")
+                .body(imageBytes);
+    }
+
+    // ✅ 1️⃣ Get all products by a specific farmer
+    @PreAuthorize("hasAnyRole('FARMER','ADMIN')")
     @GetMapping("/farmer/{farmerId}")
     public List<Product> getProductsByFarmer(@PathVariable Long farmerId) {
         return productService.getProductsByFarmerId(farmerId);
     }
 
+    // ✅ 2️⃣ Get details of a single product by ID
     @GetMapping("/{productId}")
     public Product getProductById(@PathVariable Long productId) {
         return productService.getProductById(productId);
     }
 
+    // ✅ 3️⃣ Filter products by crop name and end date
     @GetMapping("/filter")
     public List<Product> filterProducts(
             @RequestParam(required = false) String cropName,
-            @RequestParam(required = false) LocalDate endDate
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
     ) {
         return productService.filterProducts(cropName, endDate);
     }
-
-    @PostMapping("/{id}/qrcode")
-    public String generateProductQRCode(@PathVariable Long id) {
-        return qrService.generateProductQR(id);
-    }
-
-
 }

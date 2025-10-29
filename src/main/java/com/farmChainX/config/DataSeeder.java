@@ -31,9 +31,9 @@ public class DataSeeder implements CommandLineRunner {
         String[] roles = {"ROLE_CONSUMER", "ROLE_FARMER", "ROLE_DISTRIBUTER", "ROLE_RETAILER","ROLE_ADMIN"};
 
         for (String roleName : roles) {
-            if (!roleRepository.existsByRoleName(roleName)) {
+            if (!roleRepository.existsByName(roleName)) {
                 Role role = new Role();
-                role.setRoleName(roleName);
+                role.setName(roleName);
                 roleRepository.save(role);
                 System.out.println("✅ Created role: " + roleName);
             } else {
@@ -42,7 +42,7 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("admin@example.com")) {
-            Role adminRole = roleRepository.findByRoleName("ROLE_ADMIN")
+            Role adminRole = roleRepository.findByName("ROLE_ADMIN")
                     .orElseThrow(() -> new RuntimeException("❌ Admin role not found"));
 
             User user = new User();

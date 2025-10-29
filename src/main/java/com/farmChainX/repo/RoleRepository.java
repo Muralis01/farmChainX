@@ -1,13 +1,10 @@
 package com.farmChainX.repo;
 
-import com.farmChainX.model.Role;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import com.farmChainX.model.Role;
 
 public interface RoleRepository extends JpaRepository<Role, Long> {
-
-    boolean existsByRoleName(String roleUser);
-
-    Optional<Role> findByRoleName(String roleUser);
+    Optional<Role> findByName(String name);
+    boolean existsByName(String name);
 }

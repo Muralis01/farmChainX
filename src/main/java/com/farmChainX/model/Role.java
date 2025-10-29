@@ -17,7 +17,7 @@ public class Role {
     private long id;
 
     @Column(nullable = false, unique = true)  // good to enforce unique role names
-    private String roleName;
+    private String name;
 
     @ManyToMany(mappedBy = "roles")
     private Set<User> users;
