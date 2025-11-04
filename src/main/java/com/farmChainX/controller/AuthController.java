@@ -23,5 +23,4 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest login){
         return ResponseEntity.ok(authService.login(login));
     }
-
 }
