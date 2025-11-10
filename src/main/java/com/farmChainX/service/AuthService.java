@@ -8,8 +8,10 @@ import com.farmChainX.model.User;
 import com.farmChainX.repo.RoleRepository;
 import com.farmChainX.repo.UserRepository;
 import com.farmChainX.security.JwtUtil;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.util.Set;
@@ -34,54 +36,54 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
     }
 
-    public String register(RegisterRequest request) {
-        try {
-            if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-                return "⚠️ Email already exists!";
-            }
+    public AuthResponse register(RegisterRequest request) {
 
-            String roleInput = request.getRole().toUpperCase();
-
-            // prevent direct admin sign-up
-            if (roleInput.equals("ADMIN") || roleInput.equals("ROLE_ADMIN")) {
-                return "🚫 Cannot register as Admin!";
-            }
-
-            String chosenRole = roleInput.startsWith("ROLE_") ? roleInput : "ROLE_" + roleInput;
-
-            // ✅ changed from findByRoleName → findByName
-            Role userRole = roleRepository.findByName(chosenRole)
-                    .orElseThrow(() -> new RuntimeException("Role not found: " + chosenRole));
-
-            User user = new User();
-            user.setName(request.getName());
-            user.setEmail(request.getEmail());
-            user.setPassword(passwordEncoder.encode(request.getPassword()));
-            user.setRoles(Set.of(userRole));
-
-            userRepository.save(user);
-
-            return "✅ User registered successfully as " + chosenRole + "!";
-
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            return "❌ Registration failed: " + e.getMessage();
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email already exists!");
         }
+
+        // ✅ Only allow 4 roles during register
+        if (!Set.of("CONSUMER", "FARMER", "DISTRIBUTER", "RETAILER")
+                .contains(request.getRole().toUpperCase())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot register as ADMIN!");
+        }
+
+        Role role = roleRepository.findByName("ROLE_" + request.getRole().toUpperCase())
+                .orElseThrow(() -> new RuntimeException("Role not found"));
+
+        User user = new User();
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRoles(Set.of(role));
+        userRepository.save(user);
+
+        return new AuthResponse(null, role.getName(), request.getEmail());
     }
 
+
+
+
     public AuthResponse login(LoginRequest login) {
+
         User user = userRepository.findByEmail(login.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!passwordEncoder.matches(login.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw new RuntimeException("Invalid password!");
         }
 
-        // ✅ changed from getRoleName → getName
-        String role = user.getRoles().iterator().next().getName();
+        String role = user.getRoles()
+                .stream()
+                .map(Role::getName)
+                .findFirst()
+                .orElse("ROLE_CONSUMER");
 
-        String token = jwtUtil.generateToken(user.getEmail(), role, user.getId());
+        // ✅ If user has ROLE_ADMIN because he was approved → he can login
+        String token = jwtUtil.generateToken(login.getEmail(), role, user.getId());
 
-        return new AuthResponse(token, role, user.getEmail());
+        return new AuthResponse(token, role, login.getEmail());
     }
+
+
 }

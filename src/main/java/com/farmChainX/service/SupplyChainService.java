@@ -83,5 +83,10 @@ public class SupplyChainService {
         }
         return true;
     }
+
+    public List<SupplyChainLog> getPendingConfirmations(Long retailerId) {
+        return supplyChainLogRepository.findPendingForRetailer(retailerId);
+    }
+
 }
 

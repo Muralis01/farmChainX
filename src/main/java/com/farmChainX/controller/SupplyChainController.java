@@ -68,4 +68,15 @@ public class SupplyChainController {
     public ResponseEntity<List<SupplyChainLog>> getProductChain(@PathVariable Long productId) {
         return ResponseEntity.ok(supplyChainService.getLogsByProduct(productId));
     }
+
+    @PreAuthorize("hasRole('RETAILER')")
+    @GetMapping("/pending")
+    public ResponseEntity<?> getPendingForRetailer(Principal principal) {
+        User user = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        List<SupplyChainLog> pending = supplyChainService.getPendingConfirmations(user.getId());
+        return ResponseEntity.ok(pending);
+    }
+
 }

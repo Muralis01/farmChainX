@@ -38,30 +38,49 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http.csrf(csrf -> csrf.disable())
+        http
+                .csrf(csrf -> csrf.disable())
+
+                // ✅ Allow controller exceptions to reach client instead of being converted to 403
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, e) -> {}))
+
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
 
-                        // 🌍 Public routes — open for everyone
+                        // ✅ MUST BE FIRST to avoid 403 on register/login
+                        .requestMatchers("/api/auth/**").permitAll()
+
+                        // ✅ Allow Spring Boot default error page (prevents AuthorizationDeniedException logs)
+                        .requestMatchers("/error").permitAll()
+
+                        .requestMatchers("/api/products/*/feedback").permitAll()
                         .requestMatchers(
-                                "/api/auth/**",
                                 "/uploads/**",
                                 "/api/verify/**",
-                                "/api/products/*/qrcode/download"  // ✅ FIXED: single wildcard
+                                "/api/products/*/qrcode/download"
                         ).permitAll()
 
-                        // 🔐 Role-based restricted routes
+                        // ✅ Public product viewing
+                        .requestMatchers("/api/products", "/api/products/*").permitAll()
+
+                        // ✅ Product modification for roles
                         .requestMatchers("/api/products/**")
                         .hasAnyRole("FARMER", "DISTRIBUTER", "RETAILER", "ADMIN")
+
+                        // ✅ Tracking
                         .requestMatchers("/api/track/**")
                         .hasAnyRole("DISTRIBUTER", "RETAILER", "ADMIN")
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // 🔒 Everything else requires authentication
+                        // ✅ Admin only
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        // ✅ Everything else requires authentication
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
+
 }
