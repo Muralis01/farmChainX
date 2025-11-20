@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 
 import com.farmChainX.repo.UserRepository;
@@ -79,6 +81,17 @@ public class ProductController {
 
         System.out.println("✅ [Controller] Product saved with ID: " + saved.getId());
         return saved;
+    }
+
+    @GetMapping("/products/my")
+    public ResponseEntity<?> getMyProducts(Principal principal) {
+        if (principal == null) return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        String principalName = principal.getName();
+        Optional<User> maybeFarmer = userRepository.findByEmail(principalName);
+        if (maybeFarmer.isEmpty()) maybeFarmer = userRepository.findByName(principalName);
+        User farmer = maybeFarmer.orElseThrow(() -> new RuntimeException("Farmer not found: " + principalName));
+        List<Product> products = productService.getProductsByFarmerId(farmer.getId());
+        return ResponseEntity.ok(products);
     }
 
     @PreAuthorize("hasAnyRole('FARMER','ADMIN')")
