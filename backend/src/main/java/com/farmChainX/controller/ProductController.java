@@ -83,7 +83,7 @@ public class ProductController {
         return saved;
     }
 
-    @GetMapping("/products/my")
+    @GetMapping("/my")
     public ResponseEntity<?> getMyProducts(Principal principal) {
         if (principal == null) return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
         String principalName = principal.getName();
