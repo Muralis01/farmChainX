@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --fx-bg: #f0faf2;
+  --fx-bg-soft: #f8fafc;
+  --fx-surface: #ffffff;
+  --fx-surface-soft: #f6fbf7;
+  --fx-border: #dbe4ed;
+  --fx-border-soft: #e7efe9;
+  --fx-text: #0f172a;
+  --fx-muted: #64748b;
+  --fx-brand: #147a48;
+  --fx-brand-dark: #052e16;
+  --fx-brand-mid: #059669;
+  --fx-brand-light: #dcfce7;
+  --fx-accent: #2563eb;
+  --fx-shadow: 0 18px 45px rgba(15, 23, 42, 0.1);
+  color: var(--fx-text);
+  background: var(--fx-bg);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--fx-bg);
+  color: var(--fx-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(20, 122, 72, 0.18);
+  color: #14532d;
+}

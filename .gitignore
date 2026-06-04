@@ -1,0 +1,65 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.idea*/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+logs/
+*.log
+uvicorn*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.angular/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Java / Maven
+target/
+build/
+.mvn/wrapper/maven-wrapper.jar
+
+# Runtime uploads and generated media
+backend/farmchainX/uploads/
+backend/farmchainX/uploads*
+
+# AI training artifacts
+ai/.ultralytics/
+ai/Ultralytics/
+ai/datasets/
+ai/runs/
+ai/*.pt
+
+# GitHub Java modernization scratch folders
+.github/java-upgrade/
+.github/modernize/
